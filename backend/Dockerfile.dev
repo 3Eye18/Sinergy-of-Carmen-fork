@@ -1,0 +1,75 @@
+# syntax=docker/dockerfile:1
+
+FROM rust:latest AS chef
+RUN cargo install cargo-chef --locked
+WORKDIR /app
+
+FROM chef AS planner
+COPY Cargo.toml Cargo.lock ./
+RUN mkdir src && echo "fn main() {}" > src/main.rs
+RUN cargo chef prepare --recipe-path recipe.json
+
+FROM chef AS dev
+# Install system dependencies
+RUN apt-get update && \
+    apt-get install -y mold netcat-openbsd curl xz-utils && \
+    rm -rf /var/lib/apt/lists/*
+
+# Install cargo-watch - auto-detect platform
+ARG TARGETARCH
+ARG TARGETPLATFORM
+RUN export CARGO_WATCH_VERSION="8.5.3" && \
+    if [ "$TARGETARCH" = "arm64" ] || [ "$TARGETPLATFORM" = "linux/arm64" ]; then \
+        export ARCH="aarch64-unknown-linux-gnu"; \
+    else \
+        export ARCH="x86_64-unknown-linux-gnu"; \
+    fi && \
+    curl -Lf "https://github.com/watchexec/cargo-watch/releases/download/v${CARGO_WATCH_VERSION}/cargo-watch-v${CARGO_WATCH_VERSION}-${ARCH}.tar.xz" | \
+    tar -xJ -C /usr/local/cargo/bin --strip-components=1 "cargo-watch-v${CARGO_WATCH_VERSION}-${ARCH}/cargo-watch" && \
+    chmod +x /usr/local/cargo/bin/cargo-watch || \
+    cargo install cargo-watch --locked
+
+# Install sccache - auto-detect platform
+# Note: x86_64 uses "sccache-dist-" prefix, aarch64 uses "sccache-" prefix
+ARG TARGETARCH
+ARG TARGETPLATFORM
+RUN export SCCACHE_VERSION="0.13.0" && \
+    if [ "$TARGETARCH" = "arm64" ] || [ "$TARGETPLATFORM" = "linux/arm64" ]; then \
+        export ARCH="aarch64-unknown-linux-musl"; \
+        export FILENAME="sccache-v${SCCACHE_VERSION}-${ARCH}.tar.gz"; \
+    else \
+        export ARCH="x86_64-unknown-linux-musl"; \
+        export FILENAME="sccache-dist-v${SCCACHE_VERSION}-${ARCH}.tar.gz"; \
+    fi && \
+    (curl -Lf "https://github.com/mozilla/sccache/releases/download/v${SCCACHE_VERSION}/${FILENAME}" | \
+    tar -xz -C /tmp && \
+    mv /tmp/sccache-v${SCCACHE_VERSION}-${ARCH}/sccache /usr/local/cargo/bin/ 2>/dev/null || \
+    mv /tmp/sccache-dist-v${SCCACHE_VERSION}-${ARCH}/sccache /usr/local/cargo/bin/ && \
+    chmod +x /usr/local/cargo/bin/sccache && \
+    rm -rf /tmp/sccache-*-v${SCCACHE_VERSION}-${ARCH}) || \
+    cargo install sccache --locked
+
+# Build dependencies (cached layer - only rebuilds when Cargo.toml changes)
+COPY --from=planner /app/recipe.json recipe.json
+RUN cargo chef cook --recipe-path recipe.json
+
+# Copy entrypoint script to initialize target volume from pre-built dependencies
+COPY docker-entrypoint.sh /docker-entrypoint.sh
+RUN sed -i 's/\r$//' /docker-entrypoint.sh && chmod +x /docker-entrypoint.sh
+
+ENV RUSTFLAGS="-C link-arg=-fuse-ld=mold"
+ENV SCCACHE_DIR=/usr/src/app/.sccache
+ENV RUSTC_WRAPPER=sccache
+
+WORKDIR /usr/src/app
+
+# Expose port (can be overridden via build arg)
+ARG BACKEND_PORT
+EXPOSE ${BACKEND_PORT}
+
+ENTRYPOINT ["/docker-entrypoint.sh"]
+
+# Run with cargo-watch for hot reload
+# --delay 2: Wait 2 seconds before rebuilding (prevents rapid rebuilds)
+# --ignore target/**: Ignore target directory to reduce file system events
+CMD ["cargo", "watch", "-x", "run", "--watch", "src", "--ignore", "target/**", "--delay", "2"]

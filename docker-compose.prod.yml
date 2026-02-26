@@ -1,0 +1,148 @@
+
+services:
+  backend:
+    build:
+      context: ./backend
+      args:
+        - BACKEND_PORT=${BACKEND_PORT}
+    # DO NOT expose port outside - only accessible via Traefik
+    # ports:
+    #   - "${BACKEND_PORT:-8000}:8000"
+    expose:
+      - "${BACKEND_PORT}"
+    deploy:
+      resources:
+        limits:
+          cpus: '${BACKEND_CPU_LIMIT:-2.0}'
+          memory: ${BACKEND_MEMORY_LIMIT:-2G}
+        reservations:
+          cpus: '${BACKEND_CPU_RESERVATION:-1.0}'
+          memory: ${BACKEND_MEMORY_RESERVATION:-1G}
+    environment:
+      - RUST_LOG=info
+      - BACKEND_HOST=${BACKEND_HOST}
+      - BACKEND_PORT=${BACKEND_PORT}
+      - NODE_ENV=production
+    healthcheck:
+      test: ["CMD", "sh", "-c", "nc -z localhost $${BACKEND_PORT} || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    restart: unless-stopped
+    networks:
+      - dokploy-network
+    labels:
+      # Enable Traefik for this service
+      - "traefik.enable=true"
+      # Route to domain - CHANGE domain to the domain you have setup on Dokploy
+      - "traefik.http.routers.backend.rule=Host(`api.yourdomain.com`)"
+      # Entrypoint HTTPS (websecure = HTTPS, web = HTTP)
+      - "traefik.http.routers.backend.entrypoints=websecure"
+      # SSL/TLS automatically with Let's Encrypt
+      - "traefik.http.routers.backend.tls.certresolver=letsencrypt"
+      # Port of backend service
+      - "traefik.http.services.backend.loadbalancer.server.port=${BACKEND_PORT}"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        - FRONTEND_PORT=${FRONTEND_PORT}
+        - VITE_SITE_URL=${VITE_SITE_URL}
+        - VITE_API_PROTOCOL=${VITE_API_PROTOCOL:-https}
+        - VITE_API_BASE_URL=${VITE_API_BASE_URL:-}
+        - VITE_MINIO_ENDPOINT=${VITE_MINIO_ENDPOINT:-}
+        - VITE_MINIO_BUCKET=${VITE_MINIO_BUCKET:-}
+    # ports:
+    expose:
+      - "${FRONTEND_PORT}"
+    deploy:
+      resources:
+        limits:
+          cpus: '${FRONTEND_CPU_LIMIT:-0.5}'
+          memory: ${FRONTEND_MEMORY_LIMIT:-512M}
+        reservations:
+          cpus: '${FRONTEND_CPU_RESERVATION:-0.25}'
+          memory: ${FRONTEND_MEMORY_RESERVATION:-256M}
+    environment:
+      - FRONTEND_HOST=${FRONTEND_HOST}
+      - FRONTEND_PORT=${FRONTEND_PORT}
+      # Backend URL will be the internal network name (service name in docker-compose)
+      - BACKEND_HOST=backend
+      - BACKEND_PORT=${BACKEND_PORT}
+      - VITE_SITE_URL=${VITE_SITE_URL}
+      - VITE_API_PROTOCOL=${VITE_API_PROTOCOL:-https}
+      - VITE_API_BASE_URL=${VITE_API_BASE_URL:-}
+      - VITE_MINIO_ENDPOINT=${VITE_MINIO_ENDPOINT:-}
+      - VITE_MINIO_BUCKET=${VITE_MINIO_BUCKET:-}
+    healthcheck:
+      test: ["CMD", "sh", "-c", "nc -z localhost $${FRONTEND_PORT} || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - dokploy-network
+    labels:
+      # Enable Traefik for this service
+      - "traefik.enable=true"
+      # Route to domain - CHANGE domain to the domain you have setup on Dokploy
+      - "traefik.http.routers.frontend.rule=Host(`yourdomain.com`) || Host(`www.yourdomain.com`)"
+      # Entrypoint HTTPS
+      - "traefik.http.routers.frontend.entrypoints=websecure"
+      # SSL/TLS automatically with Let's Encrypt
+      - "traefik.http.routers.frontend.tls.certresolver=letsencrypt"
+      # Port of frontend service (nginx)
+      - "traefik.http.services.frontend.loadbalancer.server.port=${FRONTEND_PORT}"
+
+  mongo:
+    image: limbus-mongo:latest
+    build:
+      context: ./database/mongo
+    # DO NOT expose port outside - only accessible within the network
+    # Services connect via service name 'mongo' and MONGO_PORT within Docker network
+    # ports:
+    #   - "${MONGO_PORT}:${MONGO_PORT}"
+    expose:
+      - "${MONGO_PORT}"
+    deploy:
+      resources:
+        limits:
+          cpus: '${MONGO_CPU_LIMIT:-1.5}'
+          memory: ${MONGO_MEMORY_LIMIT:-1.5G}
+        reservations:
+          cpus: '${MONGO_CPU_RESERVATION:-0.5}'
+          memory: ${MONGO_MEMORY_RESERVATION:-512M}
+    environment:
+      MONGO_USERNAME: ${MONGO_USERNAME}
+      MONGO_PASSWORD: ${MONGO_PASSWORD}
+      MONGO_DATABASE: ${MONGO_DATABASE}
+      MONGO_PORT: ${MONGO_PORT}
+    volumes:
+      - ./database/mongo/data:/db-dump
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "sh", "-c", "mongosh --port $${MONGO_PORT} --eval 'db.adminCommand(\"ping\")'"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    restart: unless-stopped
+    stdin_open: true 
+    tty: true
+    networks:
+      - dokploy-network
+    # MongoDB does not need Traefik labels - only accessible within the network
+
+volumes:
+  mongo-data:
+
+networks:
+  # Use Dokploy network so Traefik can route traffic
+  dokploy-network:
+    external: true

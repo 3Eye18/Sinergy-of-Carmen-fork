@@ -1,0 +1,8 @@
+{
+  "frontend/**/*.{js,jsx,ts,tsx}": [
+    "bash -c 'cd frontend && npx eslint --fix'",
+    "prettier --write"
+  ],
+  "*.{json,md,yml,yaml,css,scss,html}": ["prettier --write"],
+  "backend/**/*.rs": ["bash -c 'cd backend && cargo fmt --'"]
+}

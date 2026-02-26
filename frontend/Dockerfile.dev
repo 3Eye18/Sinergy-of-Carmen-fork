@@ -1,0 +1,37 @@
+FROM node:20-alpine
+
+WORKDIR /app
+
+# Copy package files first (for better layer caching)
+# These files rarely change, so this layer will be cached
+COPY package*.json ./
+
+# Install dependencies
+# This layer will be cached as long as package*.json don't change
+RUN npm ci --prefer-offline --no-audit
+
+# Copy source code (changes frequently)
+# Only this layer will be rebuilt when source code changes
+COPY . .
+
+# Get port and Vite environment variables from build args
+ARG FRONTEND_PORT
+ARG VITE_SITE_URL
+ARG VITE_API_PROTOCOL
+ARG VITE_API_BASE_URL
+ARG VITE_MINIO_ENDPOINT
+ARG VITE_MINIO_BUCKET
+
+# Export as environment variables for Vite dev server
+ENV VITE_SITE_URL=${VITE_SITE_URL}
+ENV VITE_API_PROTOCOL=${VITE_API_PROTOCOL}
+ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
+ENV VITE_MINIO_ENDPOINT=${VITE_MINIO_ENDPOINT}
+ENV VITE_MINIO_BUCKET=${VITE_MINIO_BUCKET}
+
+EXPOSE ${FRONTEND_PORT}
+
+# Run dev server with hot module replacement
+# Vite will watch for changes and reload automatically
+CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
+

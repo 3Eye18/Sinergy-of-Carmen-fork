@@ -1,0 +1,51 @@
+{
+  "name": "sinergy-of-carmen",
+  "version": "1.0.0",
+  "description": "Fullstack Sinergy of Carmen app with Rust backend and React frontend",
+  "scripts": {
+    "dev": "bash start-dev.sh",
+    "dev:mac": "./start-dev.sh",
+    "dev:backend": "cd backend && cargo watch -x run",
+    "dev:frontend": "cd frontend && npm run dev",
+    "install:all": "cd frontend && npm install",
+    "build": "cd frontend && npm run build",
+    "start": "docker-compose up --build",
+    "start:prod": "docker-compose -f docker-compose.prod.yml up --build -d",
+    "stop": "docker-compose down",
+    "stop:prod": "docker-compose -f docker-compose.prod.yml down",
+    "logs": "docker-compose logs -f",
+    "logs:prod": "docker-compose -f docker-compose.prod.yml logs -f",
+    "clean": "docker-compose down -v && docker system prune -f",
+    "clean:prod": "docker-compose -f docker-compose.prod.yml down -v && docker system prune -f",
+    "restart": "npm run stop && npm run start",
+    "restart:prod": "npm run stop:prod && npm run start:prod",
+    "format": "prettier --write \"**/*.{js,jsx,ts,tsx,json,md,yml,yaml,css,scss,html}\" && cd backend && cargo fmt",
+    "format:check": "prettier --check \"**/*.{js,jsx,ts,tsx,json,md,yml,yaml,css,scss,html}\" && cd backend && cargo fmt -- --check",
+    "lint": "cd frontend && npm run lint",
+    "lint:fix": "cd frontend && npm run lint -- --fix",
+    "rust:fmt": "cd backend && cargo fmt",
+    "rust:fmt:check": "cd backend && cargo fmt -- --check",
+    "rust:clippy": "cd backend && cargo clippy --all-targets --all-features -- -D warnings",
+    "rust:check": "cd backend && cargo check",
+    "check:all": "npm run format:check && npm run lint && npm run rust:fmt:check && npm run rust:clippy",
+    "fix:all": "npm run format && npm run lint:fix && npm run rust:fmt"
+  },
+  "devDependencies": {
+    "husky": "^9.1.7",
+    "lint-staged": "^16.2.7",
+    "prettier": "^3.7.4"
+  },
+  "keywords": [
+    "sinergy",
+    "carmen",
+    "limbus",
+    "rust",
+    "axum",
+    "react",
+    "typescript",
+    "mui",
+    "material-ui"
+  ],
+  "author": "Sinergy of Carmen Team",
+  "license": "MIT"
+}

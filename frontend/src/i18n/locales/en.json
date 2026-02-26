@@ -1,0 +1,186 @@
+{
+  "common": {
+    "loading": "Loading...",
+    "error": "Error",
+    "success": "Success",
+    "cancel": "Cancel",
+    "save": "Save",
+    "edit": "Edit",
+    "delete": "Delete",
+    "confirm": "Confirm",
+    "back": "Back",
+    "next": "Next",
+    "previous": "Previous",
+    "close": "Close",
+    "expand": "Expand",
+    "collapse": "Collapse"
+  },
+  "navigation": {
+    "home": "Home",
+    "about": "About the Game",
+    "identities": "Identities",
+    "ego": "Ego",
+    "statuses": "Statuses",
+    "md_builder": "MD Builder",
+    "md_pack": "Mirror Dungeon Pack",
+    "guides": "Guides & Supports",
+    "site_support": "Site Support",
+    "site_team": "Site Team"
+  },
+  "home": {
+    "title": "Welcome to Sinergy of Carmen",
+    "subtitle": "Your ultimate guide to Limbus Company",
+    "description": "Discover identities, egos, statuses and more in the world of Limbus Company"
+  },
+  "about": {
+    "title": "About the Game",
+    "description": "Learn more about Limbus Company and its mechanics"
+  },
+  "identities": {
+    "title": "Identities",
+    "subtitle": "Manage and view all available character identities",
+    "search_placeholder": "Filter by Identity name...",
+    "loading_data": "Loading identities...",
+    "error_loading": "Error loading data: {{error}}",
+    "no_results": "No Identities found",
+    "showing_all": "Showing all {{count}} Identities",
+    "id_label": "ID: {{id}}",
+    "rarity_label": "Rarity",
+    "detail": {
+      "title": "Identity Details",
+      "back_to_list": "Back to Identities",
+      "loading": "Loading identity details...",
+      "error": "Failed to load identity",
+      "not_found": "Identity not found",
+      "stats": "Stats",
+      "hp": "HP",
+      "defense": "Defense",
+      "speed": "Speed",
+      "stagger": "Stagger",
+      "skills": "Skills",
+      "passives": "Passives",
+      "support_passives": "Support Passives",
+      "resistances": "Resistances",
+      "sin_affinity": "Sin Affinity",
+      "profile": "Profile",
+      "panic_type": "Panic Type",
+      "groups": "Groups",
+      "season": "Season {{season}}",
+      "view_details": "View Details"
+    }
+  },
+  "ego": {
+    "title": "E.G.O",
+    "subtitle": "Explore and manage E.G.O (Extra-Galactic Objects) abilities and manifestations"
+  },
+  "statuses": {
+    "title": "Statuses",
+    "subtitle": "Monitor your character's current status and performance metrics"
+  },
+  "md_builder": {
+    "title": "MD Builder",
+    "subtitle": "Build and customize your Mirror Dungeon runs"
+  },
+  "md_pack": {
+    "title": "Mirror Dungeon Pack",
+    "subtitle": "Pack of Mirror Dungeon"
+  },
+  "guides": {
+    "title": "Guides & Supports",
+    "subtitle": "Learn and improve your gameplay with our comprehensive guides and tutorials"
+  },
+  "site_support": {
+    "title": "Site Support",
+    "subtitle": "Get help and support for Limbus Company",
+    "customer_support": "Customer Support",
+    "customer_support_description": "Get help with account issues, billing, and general questions",
+    "report_bugs": "Report Bugs",
+    "report_bugs_description": "Report technical issues and game bugs",
+    "faq": "FAQ",
+    "faq_description": "Find answers to frequently asked questions",
+    "contact_us": "Contact Us",
+    "contact_us_description": "Reach out to our support team directly"
+  },
+  "site_team": {
+    "title": "Site Team & Our Colleagues",
+    "subtitle": "Meet the dedicated team behind Limbus Company and our valued colleagues",
+    "about_our_team": "About Our Team",
+    "about_our_team_text_1": "We are a passionate group of developers, designers, and content creators dedicated to bringing you the best possible experience in Limbus Company.",
+    "about_our_team_text_2": "Our team works tirelessly to ensure the game runs smoothly, content is engaging, and the community feels supported.",
+    "our_team": "Our Team"
+  },
+  "about_game": {
+    "title": "About The Game",
+    "subtitle": "Learn more about Limbus Company and its unique gameplay mechanics",
+    "game_overview": "Game Overview",
+    "game_overview_text_1": "Limbus Company is a turn-based RPG that combines strategic combat with psychological horror elements. Players take on the role of a manager at the mysterious Limbus Company, recruiting and managing Sinners to complete dangerous missions.",
+    "game_overview_text_2": "The game features unique E.G.O (Extra-Galactic Objects) abilities, complex character relationships, and a deep narrative that explores themes of identity, morality, and the human condition.",
+    "start_playing": "Start Playing",
+    "gameplay": "Gameplay",
+    "gameplay_description": "Turn-based combat with strategic depth and character customization",
+    "characters": "Characters",
+    "characters_description": "Recruit and manage unique Sinners with distinct abilities and stories",
+    "key_features": "Key Features",
+    "feature_1": "Turn-based strategic combat",
+    "feature_2": "Character identity system",
+    "feature_3": "E.G.O abilities and manifestations",
+    "feature_4": "Deep narrative and lore",
+    "feature_5": "Mirror Dungeon challenges",
+    "feature_6": "Character relationship system"
+  },
+  "loading": {
+    "abnormalities": "05 Abnormalities",
+    "now_loading": "Now Loading...",
+    "loading_animation": "Loading animation"
+  },
+  "theme": {
+    "switch_to_ruina": "Switch to light mode",
+    "switch_to_limbus": "Switch to dark mode"
+  },
+  "seo": {
+    "default_title": "Sinergy of Carmen",
+    "default_description": "Your ultimate guide to Limbus Company",
+    "site_name": "Sinergy of Carmen",
+    "og_image_alt": "Sinergy of Carmen - Limbus Company Guide",
+    "home": {
+      "title": "Welcome to Sinergy of Carmen - Your Ultimate Limbus Company Guide",
+      "description": "Discover identities, egos, statuses and more in the world of Limbus Company. Your comprehensive guide to mastering the game."
+    },
+    "md_builder": {
+      "title": "MD Builder - Build Your Mirror Dungeon Runs | Sinergy of Carmen",
+      "description": "Build and customize your Mirror Dungeon runs with our comprehensive MD Builder tool. Plan your strategies and optimize your gameplay."
+    },
+    "identities": {
+      "title": "Identities - Character Management | Sinergy of Carmen",
+      "description": "Manage and view all available character identities in Limbus Company. Discover unique abilities and character builds."
+    },
+    "ego": {
+      "title": "E.G.O - Extra-Galactic Objects | Sinergy of Carmen",
+      "description": "Explore and manage E.G.O (Extra-Galactic Objects) abilities and manifestations. Master powerful cosmic powers."
+    },
+    "guides": {
+      "title": "Guides & Supports - Learn Limbus Company | Sinergy of Carmen",
+      "description": "Learn and improve your gameplay with our comprehensive guides and tutorials. Master Limbus Company strategies."
+    },
+    "md_pack": {
+      "title": "Mirror Dungeon Pack - Complete Guide | Sinergy of Carmen",
+      "description": "Complete guide to Mirror Dungeon Pack. Everything you need to know about MD challenges and rewards."
+    },
+    "statuses": {
+      "title": "Statuses - Character Performance | Sinergy of Carmen",
+      "description": "Monitor your character's current status and performance metrics. Track progress and optimize character builds."
+    },
+    "about_game": {
+      "title": "About The Game - Limbus Company Guide | Sinergy of Carmen",
+      "description": "Learn more about Limbus Company and its unique gameplay mechanics. Discover the world of psychological horror RPG."
+    },
+    "site_team": {
+      "title": "Site Team & Our Colleagues | Sinergy of Carmen",
+      "description": "Meet the dedicated team behind Limbus Company and our valued colleagues. Learn about the people who make this guide possible."
+    },
+    "site_support": {
+      "title": "Site Support - Get Help | Sinergy of Carmen",
+      "description": "Get help and support for Limbus Company. Customer support, bug reports, FAQ, and contact information."
+    }
+  }
+}

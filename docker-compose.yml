@@ -1,0 +1,170 @@
+name: limbus
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+      cache_from:
+        - rust:latest
+      args:
+        - BACKEND_PORT=${BACKEND_PORT}
+    ports:
+      - "${BACKEND_PORT}:${BACKEND_PORT}"
+    volumes:
+      # Mount entire backend directory for hot reload
+      - ./backend:/usr/src/app
+      # Cache target directory to speed up builds (exclude from source mount)
+      - backend-target:/usr/src/app/target
+      # Cache cargo registry to avoid re-downloading dependencies
+      - cargo-registry:/usr/local/cargo/registry
+      # Cache cargo git dependencies
+      - cargo-git:/usr/local/cargo/git
+      # Cache sccache compilation results
+      - sccache-cache:/usr/src/app/.sccache
+    environment:
+      - RUST_LOG=info
+      - CARGO_BUILD_JOBS=1
+      - BACKEND_HOST=${BACKEND_HOST}
+      - BACKEND_PORT=${BACKEND_PORT}
+      - NODE_ENV=${NODE_ENV:-development}
+      - POCKETBASE_URL=${POCKETBASE_URL}
+      - POCKETBASE_AUTH_URL=${POCKETBASE_AUTH_URL}
+      - POCKETBASE_ADMIN_EMAIL=${POCKETBASE_ADMIN_EMAIL}
+      - POCKETBASE_ADMIN_PASSWORD=${POCKETBASE_ADMIN_PASSWORD}
+      - MONGO_HOST=${MONGO_HOST}
+      - MONGO_PORT=${MONGO_PORT}
+      - MONGO_DATABASE=${MONGO_DATABASE}
+      - REDIS_HOST=${REDIS_HOST}
+      - REDIS_PORT=${REDIS_PORT}
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-}
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_ACCESS_TOKEN_EXPIRY_MINUTES=${JWT_ACCESS_TOKEN_EXPIRY_MINUTES}
+      - JWT_REFRESH_TOKEN_EXPIRY_DAYS=${JWT_REFRESH_TOKEN_EXPIRY_DAYS}
+      - JWT_ISSUER=${JWT_ISSUER}
+      - JWT_AUDIENCE=${JWT_AUDIENCE}
+      - COOKIE_SECURE=${COOKIE_SECURE:-}
+      - COOKIE_SAME_SITE=${COOKIE_SAME_SITE:-}
+      - COOKIE_DOMAIN=${COOKIE_DOMAIN:-}
+      - VITE_SITE_URL=${VITE_SITE_URL:-http://localhost:5173}
+      - FRONTEND_HOST=${FRONTEND_HOST}
+      - FRONTEND_PORT=${FRONTEND_PORT}
+      # Build optimization environment variables
+      - RUSTFLAGS=-C link-arg=-fuse-ld=mold
+      - SCCACHE_DIR=/usr/src/app/.sccache
+      - RUSTC_WRAPPER=sccache
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_started
+      redis:
+        condition: service_healthy
+    networks:
+      - limbus-network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+      cache_from:
+        - node:20-alpine
+      args:
+        - FRONTEND_PORT=${FRONTEND_PORT}
+        - VITE_SITE_URL=${VITE_SITE_URL}
+        - VITE_API_PROTOCOL=${VITE_API_PROTOCOL:-http}
+        - VITE_API_BASE_URL=${VITE_API_BASE_URL:-}
+        - VITE_MINIO_ENDPOINT=${VITE_MINIO_ENDPOINT:-}
+        - VITE_MINIO_BUCKET=${VITE_MINIO_BUCKET:-}
+    ports:
+      - "${FRONTEND_PORT}:${FRONTEND_PORT}"
+    volumes:
+      # Mount entire frontend directory for hot reload
+      - ./frontend:/app
+      # Cache node_modules to speed up installs (exclude from source mount)
+      - frontend-node-modules:/app/node_modules
+    environment:
+      - FRONTEND_HOST=${FRONTEND_HOST}
+      - FRONTEND_PORT=${FRONTEND_PORT}
+      - BACKEND_HOST=${BACKEND_HOST}
+      - BACKEND_PORT=${BACKEND_PORT}
+      - VITE_SITE_URL=${VITE_SITE_URL}
+      - VITE_API_PROTOCOL=${VITE_API_PROTOCOL:-http}
+      - VITE_API_BASE_URL=${VITE_API_BASE_URL:-}
+      - VITE_MINIO_ENDPOINT=${VITE_MINIO_ENDPOINT:-}
+      - VITE_MINIO_BUCKET=${VITE_MINIO_BUCKET:-}
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_started
+    networks:
+      - limbus-network
+
+  mongo:
+    image: limbus-mongo:latest
+    build:
+      context: ./database/mongo
+      dockerfile: Dockerfile.dev
+    # Expose port to allow connection from host machine
+    # Services within Docker network can also connect via service name 'mongo' and MONGO_PORT
+    ports:
+      - "${MONGO_PORT}:${MONGO_PORT}"
+    expose:
+      - "${MONGO_PORT}"
+    environment:
+      MONGO_USERNAME: ${MONGO_USERNAME}
+      MONGO_PASSWORD: ${MONGO_PASSWORD}
+      MONGO_HOST: ${MONGO_HOST}
+      MONGO_DATABASE: ${MONGO_DATABASE}
+      MONGO_PORT: ${MONGO_PORT}
+    volumes:
+      - ./database/mongo/data:/db-dump
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "sh", "-c", "mongosh --port $${MONGO_PORT} --eval 'db.adminCommand(\"ping\")'"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    restart: unless-stopped
+    stdin_open: true 
+    tty: true
+    networks:
+      - limbus-network
+
+  redis:
+    image: redis:7-alpine
+    expose:
+      - "6379"
+    environment:
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-}
+    command: >
+      sh -c "
+      if [ -n \"$$REDIS_PASSWORD\" ]; then
+        redis-server --requirepass $$REDIS_PASSWORD --maxmemory 256mb --maxmemory-policy allkeys-lru --lazyfree-lazy-eviction yes --lazyfree-lazy-expire yes --lazyfree-lazy-server-del yes
+      else
+        redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru --lazyfree-lazy-eviction yes --lazyfree-lazy-expire yes --lazyfree-lazy-server-del yes
+      fi
+      "
+    healthcheck:
+      test: ["CMD-SHELL", "if [ -n \"$$REDIS_PASSWORD\" ]; then redis-cli -a \"$$REDIS_PASSWORD\" ping; else redis-cli ping; fi"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - limbus-network
+    volumes:
+      - redis-data:/data
+
+volumes:
+  backend-target:
+  cargo-registry:
+  cargo-git:
+  sccache-cache:
+  frontend-node-modules:
+  mongo-data:
+  redis-data:
+
+networks:
+  limbus-network:
+    driver: bridge 
